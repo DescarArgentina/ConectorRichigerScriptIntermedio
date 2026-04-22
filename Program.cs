@@ -1,4 +1,4 @@
-﻿using OfficeOpenXml;
+using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Ranges;
 using PruebaArbol;
 using System;
@@ -19,7 +19,7 @@ namespace crucia
         public static void EscribirEnLog(string mensaje)
         {
             // La ruta del log sigue hardcodeada (revisar)
-            string rutaLog = "E:\\DescarConector\\Intermedio_log.txt";
+            string rutaLog = "C:\\DescarConector\\Intermedio_log.txt";
 
             try
             {
@@ -27,7 +27,7 @@ namespace crucia
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error al escribir en el log: {ex.Message}");
+                Console.WriteLine($"Error al escribir en eeeeeeeel log: {ex.Message}");
             }
         }
 
@@ -39,7 +39,7 @@ namespace crucia
                 if (!Directory.Exists(rutaCarpeta))
                 {
                     Directory.CreateDirectory(rutaCarpeta);
-                    Utilidades.EscribirEnLog($"La carpeta de salida {rutaCarpeta} no existía y fue creada.");
+                    Utilidades.EscribirEnLog($"La carpeta de salida {rutaCarpeta} no exist�a y fue creada.");
                 }
 
                 // Limpia el contenido
@@ -47,7 +47,7 @@ namespace crucia
                 {
                     File.Delete(archivo);
                 }
-                Utilidades.EscribirEnLog($"Carpeta de salida {rutaCarpeta} limpiada con éxito.");
+                Utilidades.EscribirEnLog($"Carpeta de salida {rutaCarpeta} limpiada con �xito.");
             }
             catch (Exception ex)
             {
@@ -62,7 +62,7 @@ namespace crucia
         {
             Utilidades.EscribirEnLog("\n\n----------------------------------------------------------------------------------------------------------------------------------\n\n");
 
-            // 1. VALIDACIÓN Y OBTENCIÓN DE PARÁMETROS
+            // 1. VALIDACI�N Y OBTENCI�N DE PAR�METROS
             if (args.Length < 2) // Solo se requieren 2 argumentos ahora
             {
                 Utilidades.EscribirEnLog("ERROR: Se requieren dos argumentos:\n1) Ruta del XML de entrada (MBOM)\n2) Ruta de la carpeta de salida (XMLs BOPs).");
@@ -83,32 +83,33 @@ namespace crucia
 
             if (!File.Exists(archivo))
             {
-                Utilidades.EscribirEnLog($"ERROR: El archivo XML de entrada no se encontró en la ruta especificada: {archivo}");
+                Utilidades.EscribirEnLog($"ERROR: El archivo XML de entrada no se encontr� en la ruta especificada: {archivo}");
                 return;
             }
 
-            // Rutas base (HARDCODEADAS por ser configuración de Teamcenter y BAT)
-            string directoryBat = "E:\\DescarConector";
+            // Rutas base: los .bat se generan dentro de la carpeta M-BOM (padre de BOP_Pendientes)
+            string directoryBat = Path.GetDirectoryName(allXmlsPath.TrimEnd(Path.DirectorySeparatorChar)) ?? "C:\\DescarConector";
             string baseBatName = "script_export_";
-            const int NUM_BATCH_FILES = 10; // Número de archivos .bat para paralelización
+            const int NUM_BATCH_FILES = 10; // N�mero de archivos .bat para paralelizaci�n
 
             // Crear un objeto XDocument y cargar el contenido desde el archivo
             XDocument xdoc = XDocument.Load(archivo);
 
-            // Base para la configuración de Teamcenter en el .bat
-            string tcConfigContent = @"@echo off
-                                    cd /d ""E:\Siemens\Teamcenter14\tc_menu""
-                                    call ""E:\Siemens\Teamcenter14\tc_menu\tc_config1.bat""";
+            // Base para la configuraci�n de Teamcenter en el .bat
+            string tcConfigContent =
+"@echo off\r\n" +
+"cd /d \"C:\\Siemens\\Teamcenter2412\\tc_menu\"\r\n" +
+"call \"C:\\Siemens\\Teamcenter2412\\tc_menu\\config1.bat\"\r\n";
 
-            // Limpiar la carpeta de destino de los XMLs antes de empezar la exportación
+            // Limpiar la carpeta de destino de los XMLs antes de empezar la exportaci�n
             Utilidades.LimpiarCarpeta(allXmlsPath);
 
-            // Lista para almacenar todos los comandos de exportación generados
+            // Lista para almacenar todos los comandos de exportaci�n generados
             List<string> exportCommands = new List<string>();
 
 
 
-            // 1. Obtener todos los elementos Product (incluyendo el raíz de la MBOM)
+            // 1. Obtener todos los elementos Product (incluyendo el ra�z de la MBOM)
             var allProductElements = xdoc.Descendants("{http://www.plmxml.org/Schemas/PLMXMLSchema}Product");
 
             // 2. Usar un HashSet para garantizar la unicidad y evitar procesar duplicados
@@ -125,19 +126,19 @@ namespace crucia
                 }
             }
 
-            // 3. Generar los comandos de exportación a partir de los items únicos
+            // 3. Generar los comandos de exportaci�n a partir de los items �nicos
             foreach (var productInfo in uniqueProductsToExport)
             {
                 string productId = productInfo.productId;
                 string subtype = productInfo.subType;
                 string itemToExport = "";
 
-                // Aplicar la lógica de transformación del ID
-                if (subtype == "Agm4_Pieza")
+                // Aplicar la l�gica de transformaci�n del ID
+                if (subtype == "Ric4_Pieza")
                 {
                     itemToExport = "P-" + productId;
                 }
-                else if (subtype == "Agm4_SubCon")
+                else if (subtype == "Ric4_SubCon")
                 {
                     if (productId.StartsWith('E'))
                     {
@@ -148,6 +149,10 @@ namespace crucia
                         itemToExport = "P-" + productId;
                     }
                 }
+                else if (subtype == "Ric4_MBOM")
+                {
+                    itemToExport = "P-" + productId.Substring(2); // saca el "M-" inicial
+                }
 
                 if (!string.IsNullOrEmpty(itemToExport))
                 {
@@ -157,10 +162,10 @@ namespace crucia
                 }
             }
 
-            Utilidades.EscribirEnLog($"Se encontraron {uniqueProductsToExport.Count} ítems únicos (incluyendo el padre) para exportar.");
+            Utilidades.EscribirEnLog($"Se encontraron {uniqueProductsToExport.Count} �tems �nicos (incluyendo el padre) para exportar.");
 
 
-            Utilidades.EscribirEnLog($"Se generaron {exportCommands.Count} comandos de exportación para distribuir en {NUM_BATCH_FILES} archivos.");
+            Utilidades.EscribirEnLog($"Se generaron {exportCommands.Count} comandos de exportaci�n para distribuir en {NUM_BATCH_FILES} archivos.");
 
             List<Process> runningProcesses = new List<Process>();
 
@@ -170,7 +175,7 @@ namespace crucia
                 string rutaBat = Path.Combine(directoryBat, batFileName);
                 string contenidoBat = tcConfigContent;
 
-                // Distribución equitativa: Asignar al bat 'i' los comandos 'i', 'i+N', 'i+2N', etc.
+                // Distribuci�n equitativa: Asignar al bat 'i' los comandos 'i', 'i+N', 'i+2N', etc.
                 for (int j = i; j < exportCommands.Count; j += NUM_BATCH_FILES)
                 {
                     contenidoBat += exportCommands[j];
@@ -183,7 +188,7 @@ namespace crucia
                 Utilidades.EscribirEnLog($"Archivo {batFileName} creado. Comandos asignados: {exportCommands.Count / NUM_BATCH_FILES + (i < exportCommands.Count % NUM_BATCH_FILES ? 1 : 0)}");
 
 
-                // 3. EJECUCIÓN PARALELA DE CADA BATCH FILE
+                // 3. EJECUCI�N PARALELA DE CADA BATCH FILE
                 var ProcesosStarInfo = new ProcessStartInfo();
                 ProcesosStarInfo.FileName = rutaBat;
                 ProcesosStarInfo.WorkingDirectory = directoryBat;
@@ -194,7 +199,7 @@ namespace crucia
                 proceso.StartInfo = ProcesosStarInfo;
                 proceso.EnableRaisingEvents = true;
 
-                // Manejo de la salida estándar (cada proceso tendrá su log)
+                // Manejo de la salida est�ndar (cada proceso tendr� su log)
                 proceso.OutputDataReceived += (sender, e) =>
                 {
                     if (e.Data != null)
@@ -212,10 +217,10 @@ namespace crucia
             foreach (var proceso in runningProcesses)
             {
                 proceso.WaitForExit();
-                Utilidades.EscribirEnLog($"Proceso {proceso.StartInfo.FileName} ha terminado con código {proceso.ExitCode}.");
+                Utilidades.EscribirEnLog($"Proceso {proceso.StartInfo.FileName} ha terminado con c�digo {proceso.ExitCode}.");
             }
 
-            Utilidades.EscribirEnLog("Todos los procesos de exportación paralelos han finalizado.");
+            Utilidades.EscribirEnLog("Todos los procesos de exportaci�n paralelos han finalizado.");
 
 
         }

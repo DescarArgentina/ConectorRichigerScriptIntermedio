@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/DescarConector/**)",
+      "Read(//c/DescarConector//**)",
+      "Bash(sc.exe query *)",
+      "Read(//c/Users/PC-01/Desktop/AGROMETAL-Monitor-main/**)",
+      "Bash(dotnet build *)"
+    ]
+  }
+}
